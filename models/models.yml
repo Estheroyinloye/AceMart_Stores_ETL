@@ -1,0 +1,101 @@
+version: 2
+
+models:
+  - name: transactions
+    description: "Cleaned transaction data from bronze layer"
+    columns:
+      - name: transaction_id
+        tests:
+          - not_null
+          - unique
+
+      - name: transaction_timestamp
+        description: "Timestamp of the transaction"
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "transaction_timestamp <= CURRENT_TIMESTAMP"
+
+      - name: product_name
+        description: "Name of the product"
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "product_name = TRIM(product_name)"
+
+      - name: category
+        description: "Category of the product"
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "category = TRIM(category)"
+
+      - name: quantity
+        description: "Number of units sold"
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "quantity > 0"
+
+      - name: unit_price
+        description: "Price per unit of the product"
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "unit_price > 0"
+
+      - name: total_amount
+        description: "Total transaction amount"
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "total_amount = quantity * unit_price"
+
+      - name: payment_method
+        description: "Method of payment used"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['CASH', 'CARD', 'TRANSFER']
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "payment_method = TRIM(payment_method)"
+
+  - name: dim_customers
+    description: "Customer dimension table"
+    columns:
+      - name: customer_id
+        tests:
+          - not_null
+
+  - name: dim_products
+    description: "Product dimension table"
+    columns:
+      - name: product_id
+        tests:
+          - not_null
+
+  - name: dim_stores
+    description: "Store dimension table"
+    columns:
+      - name: store_id
+        tests:
+          - not_null
+
+  - name: fact_transactions
+    description: "Fact table containing all transaction records"
+    columns:
+      - name: transaction_id
+        tests:
+          - not_null
+          - unique
+
+  - name: agg_sales_summary
+    description: "Aggregated sales metrics per store"
